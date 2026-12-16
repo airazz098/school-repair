@@ -47,3 +47,4 @@ nav button.on{background:var(--g);color:#fff}
 #toast.show{opacity:1}
 .pass{position:relative}.pass input{padding-right:72px}
 .pass .eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-height:40px;padding:4px 12px;border:0;background:none;color:var(--g);font-size:14px}
+[hidden]{display:none!important}
