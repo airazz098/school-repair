@@ -55,7 +55,7 @@ function authView(signup = false) {
   const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์ / ช่าง" }));
   const userLabel = h("label", {});
   const setRule = () => {
-    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ (บัญชีอาจารย์เดิมใช้ชื่อ-นามสกุล)" : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
+    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ " : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
     if (!signup) return;
     if (type.value === "teacher") {
       user.pattern = "[A-Za-z][A-Za-z0-9_]{3,19}";
