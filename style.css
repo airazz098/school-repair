@@ -45,6 +45,6 @@ nav button.on{background:var(--g);color:#fff}
 .user span{flex:1;min-width:180px;overflow-wrap:anywhere}.user select{width:auto}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:calc(100% - 32px)}
 #toast.show{opacity:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pass{position:relative}.pass input{padding-right:72px}
 .pass .eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-height:40px;padding:4px 12px;border:0;background:none;color:var(--g);font-size:14px}
-[hidden]{display:none!important}
