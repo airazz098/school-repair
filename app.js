@@ -1,5 +1,4 @@
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-const portal = document.body.dataset.portal;
 const app = document.getElementById("app");
 const STATUS = { pending: "รอตรวจสอบ", assigned: "มอบหมายแล้ว", in_progress: "กำลังซ่อม", done: "ซ่อมเสร็จ", rejected: "ไม่รับเรื่อง" };
 const URGENCY = { normal: "ทั่วไป", urgent: "เร่งด่วน", danger: "อันตราย" };
@@ -46,7 +45,6 @@ const options = (map, value) => Object.entries(map).map(([k, t]) => h("option", 
 const date = s => new Date(s).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
 
 function authView(signup = false) {
-  const staff = portal === "staff";
   const user = h("input", { required: true, autocomplete: "username", autocapitalize: "none" });
   const pass = h("input", { type: "password", required: true, minLength: signup ? 8 : 1, maxLength: 60, autocomplete: signup ? "new-password" : "current-password" });
   const eye = h("button", { type: "button", className: "eye", onclick: () => {
@@ -54,10 +52,10 @@ function authView(signup = false) {
     eye.textContent = pass.type === "password" ? "แสดง" : "ซ่อน";
   } }, "แสดง");
   const name = h("input", { required: true, maxLength: 120 });
-  const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์" }));
+  const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์ / ช่าง" }));
   const userLabel = h("label", {});
   const setRule = () => {
-    userLabel.textContent = staff ? "ชื่อผู้ใช้ หรือ ชื่อ-นามสกุล" : !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้อาจารย์ (บัญชีเดิมใช้ชื่อ-นามสกุล)" : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
+    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ (บัญชีอาจารย์เดิมใช้ชื่อ-นามสกุล)" : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
     if (!signup) return;
     if (type.value === "teacher") {
       user.pattern = "[A-Za-z][A-Za-z0-9_]{3,19}";
@@ -70,13 +68,10 @@ function authView(signup = false) {
   type.onchange = setRule; setRule();
   const btn = h("button", { className: "primary wide" }, signup ? "สมัครสมาชิก" : "เข้าสู่ระบบ");
   const form = h("form", { className: "card" },
-    h("div", { className: "seg" },
-      h("a", { href: "index.html", className: staff ? "" : "on" }, "นักเรียน / อาจารย์"),
-      h("a", { href: "staff.html", className: staff ? "on" : "" }, "แอดมิน / ทีมช่าง")),
     signup && [field("ชื่อ-นามสกุล", name), field("ฉันเป็น", type)],
     userLabel, user, field(signup ? "รหัสผ่าน (8 ตัวขึ้นไป)" : "รหัสผ่าน", h("div", { className: "pass" }, pass, eye)),
     btn,
-    !staff && h("button", { type: "button", className: "link", onclick: () => authView(!signup) },
+    h("button", { type: "button", className: "link", onclick: () => authView(!signup) },
       signup ? "มีบัญชีแล้ว เข้าสู่ระบบ" : "ยังไม่มีบัญชี สมัครสมาชิก"));
   form.onsubmit = async ev => {
     ev.preventDefault(); btn.disabled = true;
@@ -100,8 +95,6 @@ async function start() {
   if (error) { authView(); return toast(error.message); }
   me = data;
   if (me.role === "banned") { await sb.auth.signOut(); authView(); return toast("บัญชีนี้ถูกระงับ ติดต่อแอดมิน"); }
-  const staff = me.role !== "reporter";
-  if (staff !== (portal === "staff")) return location.replace(staff ? "staff.html" : "index.html");
   tab = "list";
   await refresh();
 }
@@ -116,7 +109,7 @@ async function fetchAll(table) {
   }
 }
 async function refresh() {
-  // เช็คบทบาทล่าสุดทุกครั้ง ถ้าแอดมินเปลี่ยน role หรือระงับบัญชี จะได้เด้งไปหน้าที่ถูกต้องทันที
+  // เช็คบทบาทล่าสุดทุกครั้ง ถ้าแอดมินเปลี่ยน role หรือระงับบัญชี หน้าจอจะเปลี่ยนตามทันที
   const { data: fresh } = await sb.from("profiles").select("*").eq("id", me.id).single();
   if (fresh) {
     const changed = fresh.role !== me.role;
