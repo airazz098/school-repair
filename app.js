@@ -14,7 +14,14 @@ const ERRORS = {
 };
 // Supabase login ด้วยอีเมล จึงแปลงเลขประจำตัวเป็นอีเมลภายใน และเติมรหัสผ่านให้ยาวพอ
 const DOMAIN = "@users.school-repair.app";
-const loginName = email => email.replace(DOMAIN, "");
+const loginName = email => /^t-[0-9a-f]{32}@/.test(email) ? "อาจารย์ (เข้าด้วยชื่อ-นามสกุล)" : email.replace(DOMAIN, "");
+// ชื่อผู้ใช้ / เลขประจำตัว ใช้ตรงๆ ส่วนชื่อ-นามสกุลแปลงเป็นรหัสก่อน เพราะอีเมลใส่ภาษาไทยไม่ได้
+async function toEmail(id) {
+  id = id.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  if (/^[a-z0-9_]+$/.test(id)) return id + DOMAIN;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  return "t-" + Array.from(new Uint8Array(buf).slice(0, 16), b => b.toString(16).padStart(2, "0")).join("") + DOMAIN;
+}
 let me, tickets = [], users = [], tab, filterStatus = "", search = "";
 
 // สร้าง element โดยใส่ข้อความแบบ text เสมอ (กัน XSS)
@@ -51,11 +58,12 @@ function authView(signup = false) {
   const code = h("input", { required: true });
   const userLabel = h("label", {});
   const setRule = () => {
-    const student = signup && type.value === "student";
-    userLabel.textContent = staff ? "ชื่อผู้ใช้" : !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้อาจารย์" : student ? "เลขประจำตัวนักเรียน (5 หลัก)" : "ชื่อผู้ใช้ (อังกฤษหรือตัวเลข)";
+    userLabel.textContent = staff ? "ชื่อผู้ใช้ หรือ ชื่อ-นามสกุล" : !signup ? "เลขประจำตัวนักเรียน / ชื่อ-นามสกุลอาจารย์" : "เลขประจำตัวนักเรียน (5 หลัก)";
     if (!signup) return;
-    user.pattern = student ? "[0-9]{5}" : "[A-Za-z0-9_]{3,30}";
-    user.title = student ? "ตัวเลข 5 หลัก" : "a-z, 0-9, _ ยาว 3-30 ตัว";
+    const teacher = type.value === "teacher";
+    userLabel.hidden = user.hidden = user.disabled = teacher;
+    user.pattern = "[0-9]{5}";
+    user.title = "ตัวเลข 5 หลัก";
   };
   type.onchange = setRule; setRule();
   const btn = h("button", { className: "primary wide" }, signup ? "สมัครสมาชิก" : "เข้าสู่ระบบ");
@@ -71,7 +79,7 @@ function authView(signup = false) {
       signup ? "มีบัญชีแล้ว เข้าสู่ระบบ" : "ยังไม่มีบัญชี สมัครสมาชิก"));
   form.onsubmit = async ev => {
     ev.preventDefault(); btn.disabled = true;
-    const cred = { email: user.value.trim().toLowerCase() + DOMAIN, password: "sr#" + pass.value };
+    const cred = { email: await toEmail(signup && type.value === "teacher" ? name.value : user.value), password: "sr#" + pass.value };
     const { data, error } = signup
       ? await sb.auth.signUp({ ...cred, options: { data: { full_name: name.value.trim(), user_type: type.value, join_code: code.value.trim() } } })
       : await sb.auth.signInWithPassword(cred);
