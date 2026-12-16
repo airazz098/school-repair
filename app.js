@@ -200,8 +200,9 @@ function formView() {
   const opt = v => h("option", {}, v);
   const title = pick("เลือกปัญหา...", CONFIG.PROBLEMS.map(opt));
   const building = pick("เลือกอาคาร...", CONFIG.BUILDINGS.map(opt));
-  const room = pick("เลือกห้อง...", Object.entries(CONFIG.ROOMS).map(([g, rs]) =>
-    h("optgroup", { label: g }, rs.map(r => h("option", { value: "ม." + r }, "ม." + r)))));
+  const level = pick("ชั้น...", CONFIG.LEVELS.map(l => h("option", { value: "ม." + l }, "ม." + l)));
+  const num = pick("ห้อง...", CONFIG.CLASSROOMS.map(n => h("option", { value: String(n) }, "/ " + n)));
+  const room = h("div", { className: "two" }, level, num);
   const urgency = h("select", {}, options(URGENCY));
   const detail = h("textarea", { maxLength: 2000, placeholder: "รายละเอียดเพิ่มเติม (ไม่บังคับ)" });
   const file = h("input", { type: "file", accept: "image/*", required: true });
@@ -214,7 +215,7 @@ function formView() {
     try {
       const p_photo = await upload(file.files[0]);
       tab = "list";
-      if (!await rpc("create_ticket", { p_title: title.value, p_detail: detail.value, p_building: building.value, p_room: room.value, p_urgency: urgency.value, p_photo }, "ส่งเรื่องแล้ว")) tab = "new";
+      if (!await rpc("create_ticket", { p_title: title.value, p_detail: detail.value, p_building: building.value, p_room: level.value + "/" + num.value, p_urgency: urgency.value, p_photo }, "ส่งเรื่องแล้ว")) tab = "new";
     } catch (e) { toast(e.message); }
     btn.disabled = false;
   };
@@ -260,7 +261,5 @@ function render() {
       h("nav", {}, Object.entries(tabs).map(([k, t]) => h("button", { className: k === tab ? "on" : "", onclick: () => { tab = k; k === "new" ? render() : refresh(); } }, t))),
       view));
 }
-
-start();
 
 start();
