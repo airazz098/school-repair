@@ -201,7 +201,14 @@ function formView() {
   const title = pick("เลือกปัญหา...", CONFIG.PROBLEMS.map(opt));
   const building = pick("เลือกอาคาร...", CONFIG.BUILDINGS.map(opt));
   const level = pick("ชั้น...", CONFIG.LEVELS.map(l => h("option", { value: "ม." + l }, "ม." + l)));
-  const num = pick("ห้อง...", CONFIG.CLASSROOMS.map(n => h("option", { value: String(n) }, "/ " + n)));
+  const num = pick("ห้อง...", []);
+  const fillNum = () => {
+    const l = level.value.replace("ม.", "");
+    const keep = num.value;
+    num.replaceChildren(h("option", { value: "" }, "ห้อง..."),
+      ...CONFIG.CLASSROOMS.map(n => h("option", { value: String(n), selected: String(n) === keep }, l ? `${l}/${n}` : `/${n}`)));
+  };
+  level.onchange = fillNum; fillNum();
   const room = h("div", { className: "two" }, level, num);
   const urgency = h("select", {}, options(URGENCY));
   const detail = h("textarea", { maxLength: 2000, placeholder: "รายละเอียดเพิ่มเติม (ไม่บังคับ)" });
