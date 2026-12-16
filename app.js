@@ -21,7 +21,7 @@ let me, tickets = [], users = [], tab, filterStatus = "", search = "";
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) k in e ? (e[k] = v) : e.setAttribute(k, v);
-  e.append(...kids.flat().filter(k => k !== null && k !== false && k !== undefined));
+  e.append(...kids.flat(Infinity).filter(k => k !== null && k !== false && k !== undefined));
   return e;
 }
 function toast(msg) {
