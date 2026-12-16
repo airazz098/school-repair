@@ -7,7 +7,7 @@ const ROLES = { reporter: "ผู้แจ้ง", technician: "ช่าง", a
 const ERRORS = {
   "Invalid login credentials": "เลขประจำตัวหรือรหัสผ่านไม่ถูกต้อง",
   "User already registered": "เลขประจำตัวนี้สมัครไว้แล้ว",
-  "Database error saving new user": "สมัครไม่สำเร็จ ตรวจรหัสโรงเรียนอีกครั้ง",
+  "Database error saving new user": "สมัครไม่สำเร็จ ลองใหม่อีกครั้ง",
   "daily limit": "วันนี้แจ้งครบ 15 เรื่องแล้ว",
   "invalid status": "สถานะเรื่องนี้เปลี่ยนไปแล้ว ลองรีเฟรช",
   "not allowed": "คุณไม่มีสิทธิ์ทำรายการนี้",
@@ -55,7 +55,6 @@ function authView(signup = false) {
   } }, "แสดง");
   const name = h("input", { required: true, maxLength: 120 });
   const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์" }));
-  const code = h("input", { required: true });
   const userLabel = h("label", {});
   const setRule = () => {
     userLabel.textContent = staff ? "ชื่อผู้ใช้ หรือ ชื่อ-นามสกุล" : !signup ? "เลขประจำตัวนักเรียน / ชื่อ-นามสกุลอาจารย์" : "เลขประจำตัวนักเรียน (5 หลัก)";
@@ -73,7 +72,6 @@ function authView(signup = false) {
       h("a", { href: "staff.html", className: staff ? "on" : "" }, "แอดมิน / ทีมช่าง")),
     signup && [field("ชื่อ-นามสกุล", name), field("ฉันเป็น", type)],
     userLabel, user, field(signup ? "รหัสผ่าน (5 ตัวขึ้นไป)" : "รหัสผ่าน", h("div", { className: "pass" }, pass, eye)),
-    signup && field("รหัสโรงเรียน", code),
     btn,
     !staff && h("button", { type: "button", className: "link", onclick: () => authView(!signup) },
       signup ? "มีบัญชีแล้ว เข้าสู่ระบบ" : "ยังไม่มีบัญชี สมัครสมาชิก"));
@@ -81,7 +79,7 @@ function authView(signup = false) {
     ev.preventDefault(); btn.disabled = true;
     const cred = { email: await toEmail(signup && type.value === "teacher" ? name.value : user.value), password: "sr#" + pass.value };
     const { data, error } = signup
-      ? await sb.auth.signUp({ ...cred, options: { data: { full_name: name.value.trim(), user_type: type.value, join_code: code.value.trim() } } })
+      ? await sb.auth.signUp({ ...cred, options: { data: { full_name: name.value.trim(), user_type: type.value } } })
       : await sb.auth.signInWithPassword(cred);
     btn.disabled = false;
     if (error) return toast(error.message);
@@ -262,5 +260,7 @@ function render() {
       h("nav", {}, Object.entries(tabs).map(([k, t]) => h("button", { className: k === tab ? "on" : "", onclick: () => { tab = k; k === "new" ? render() : refresh(); } }, t))),
       view));
 }
+
+start();
 
 start();
