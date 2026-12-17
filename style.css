@@ -64,3 +64,21 @@ nav button.on{background:var(--g);color:#fff;font-weight:600;box-shadow:0 2px 6p
 nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible;padding:0;background:none;border:0;border-radius:0}
 nav button{min-height:64px;white-space:normal;background:#fff;border:1.5px solid var(--line);border-radius:16px;color:var(--g2);font-weight:500;box-shadow:0 1px 3px #0000000a}
 nav button.on{background:var(--g);border-color:var(--g);color:#fff;font-weight:600;box-shadow:0 3px 10px #1f6b4540}
+
+/* แอนิเมชัน */
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+.auth>*,.ticket,.notice,.stats .card,.wrap>.card,.wrap>form,.empty{animation:up .4s ease backwards}
+.auth>:nth-child(2),.ticket:nth-child(2),.stats .card:nth-child(2){animation-delay:.06s}
+.auth>:nth-child(3),.ticket:nth-child(3),.stats .card:nth-child(3){animation-delay:.12s}
+.auth>:nth-child(4),.ticket:nth-child(4),.stats .card:nth-child(4){animation-delay:.18s}
+.ticket:nth-child(n+5),.stats .card:nth-child(5){animation-delay:.24s}
+.bar i{transform-origin:left;animation:grow .7s .2s ease backwards}
+.lightbox{animation:fade .2s ease}
+.lightbox img{animation:pop .25s ease}
+button{transition:transform .15s ease,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+button:active:not(:disabled){transform:scale(.96)}
+input,select,textarea{transition:border-color .2s,outline-color .2s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
