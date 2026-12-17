@@ -55,7 +55,7 @@ function authView(signup = false) {
   const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์ / ช่าง" }));
   const userLabel = h("label", {});
   const setRule = () => {
-    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ " : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
+    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ (บัญชีอาจารย์เดิมใช้ชื่อ-นามสกุล)" : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
     if (!signup) return;
     if (type.value === "teacher") {
       user.pattern = "[A-Za-z][A-Za-z0-9_]{3,19}";
@@ -244,6 +244,14 @@ function listView() {
     h("b", {}, `ซ่อมเสร็จแล้ว ${fresh.length} เรื่อง`),
     h("div", {}, fresh.map(t => `#${t.id} ${t.title}`).join(" · ")),
     h("div", { className: "meta" }, "เรื่องที่ซ่อมเสร็จจะหายจากรายการภายใน 24 ชั่วโมงหลังคุณเปิดดู")) : null;
+  // แอดมิน: เตือนเรื่องใหม่ที่รอตรวจสอบ / ช่าง: เตือนงานที่ถูกมอบหมายและยังไม่ได้เริ่มซ่อม
+  const alerts = me.role === "admin"
+    ? { n: tickets.filter(t => t.status === "pending").length, text: n => `มีเรื่องใหม่รอตรวจสอบ ${n} เรื่อง`, st: "pending" }
+    : me.role === "technician"
+      ? { n: tickets.filter(t => t.status === "assigned" && t.technician_id === me.id).length, text: n => `มีงานที่ได้รับมอบหมายรอเริ่มซ่อม ${n} งาน`, st: "assigned" }
+      : null;
+  const staffBanner = alerts?.n ? h("div", { className: "notice" }, h("b", {}, alerts.text(alerts.n)),
+    filterStatus !== alerts.st && h("button", { type: "button", onclick: () => { filterStatus = alerts.st; render(); } }, "ดูรายการ")) : null;
   const visible = () => {
     const q = search.toLowerCase();
     const isOpen = t => ["pending", "assigned", "in_progress"].includes(t.status) || (me.role === "reporter" && t.status === "done");
@@ -255,7 +263,7 @@ function listView() {
     box.replaceChildren(...(rows.length ? rows.map(ticketCard) : [h("p", { className: "empty" }, "ไม่มีรายการ")]));
   };
   draw();
-  return [banner, h("div", { className: "filters" },
+  return [banner, staffBanner, h("div", { className: "filters" },
     h("input", { placeholder: "ค้นหา...", value: search, oninput: e => { search = e.target.value; draw(); } }),
     h("select", { onchange: e => { filterStatus = e.target.value; draw(); } }, options({ open: me.role === "reporter" ? "เรื่องปัจจุบัน" : "งานที่ยังไม่เสร็จ", "": "ทุกสถานะ", ...STATUS }, filterStatus)),
     me.role === "admin" && h("button", { type: "button", onclick: () => exportCsv(visible()) }, "ส่งออก CSV")), box];
