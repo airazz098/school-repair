@@ -254,8 +254,8 @@ function listView() {
     filterStatus !== alerts.st && h("button", { type: "button", onclick: () => { filterStatus = alerts.st; render(); } }, "ดูรายการ")) : null;
   const visible = () => {
     const q = search.toLowerCase();
-    const isOpen = t => ["pending", "assigned", "in_progress"].includes(t.status) || (me.role === "reporter" && t.status === "done");
-    return tickets.filter(t => !expired(t) && (!filterStatus || (filterStatus === "open" ? isOpen(t) : t.status === filterStatus)) &&
+    const isOpen = t => ["pending", "assigned", "in_progress"].includes(t.status) || (me.role === "reporter" && ["done", "rejected"].includes(t.status));
+    return tickets.filter(t => !expired(t) && (!filterStatus || (filterStatus === "open" ? isOpen(t) : t.status === filterStatus || (me.role === "admin" && filterStatus === "done" && t.status === "rejected"))) &&
       `#${t.id} ${t.title} ${t.detail} ${t.building} ${t.room}`.toLowerCase().includes(q));
   };
   const draw = () => {
@@ -265,7 +265,6 @@ function listView() {
   draw();
   return [banner, staffBanner, h("div", { className: "filters" },
     h("input", { placeholder: "ค้นหา...", value: search, oninput: e => { search = e.target.value; draw(); } }),
-    h("select", { onchange: e => { filterStatus = e.target.value; render(); } }, options({ open: me.role === "reporter" ? "เรื่องปัจจุบัน" : "งานที่ยังไม่เสร็จ", "": "ทุกสถานะ", ...STATUS }, filterStatus)),
     me.role === "admin" && h("button", { type: "button", onclick: () => exportCsv(visible()) }, "ส่งออก CSV")), box];
 }
 
@@ -335,7 +334,7 @@ function render() {
   const tabs = me.role === "admin"
     ? [["list", "open", "รายการแจ้งซ่อม"], ["list", "done", "ซ่อมเสร็จ"], ["stats", null, "ภาพรวม"], ["users", null, "ผู้ใช้"]]
     : me.role === "technician"
-      ? [["list", "open", "งานของฉัน"], ["list", "assigned", "รอเริ่มซ่อม"], ["list", "in_progress", "กำลังซ่อม"], ["list", "done", "ซ่อมเสร็จ"]]
+      ? [["list", "open", "งานของฉัน"], ["list", "assigned", "รอเริ่มซ่อม"], ["list", "done", "ซ่อมเสร็จ"], ["list", "", "ทั้งหมด"]]
       : [["list", "open", "เรื่องที่ฉันแจ้ง"], ["new", null, "+ แจ้งของพัง"], ["list", "in_progress", "กำลังซ่อม"], ["list", "done", "ซ่อมเสร็จ"]];
   const view = { list: listView, new: formView, stats: statsView, users: usersView }[tab]();
   app.replaceChildren(
