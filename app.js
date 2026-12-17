@@ -243,7 +243,7 @@ function listView() {
   const banner = fresh.length ? h("div", { className: "notice" },
     h("b", {}, `ซ่อมเสร็จแล้ว ${fresh.length} เรื่อง`),
     h("div", {}, fresh.map(t => `#${t.id} ${t.title}`).join(" · ")),
-    h("div", { className: "meta" }, "เรื่องที่ซ่อมเสร็จจะหายจากรายการภายใน 24 ชั่วโมงหลังคุณเปิดดู")) : null;
+    h("div", { className: "meta" }, "เรื่องที่ซ่อมเสร็จจะหายจากรายการภายใน 6 ชั่วโมงหลังคุณเปิดดู")) : null;
   // แอดมิน: เตือนเรื่องใหม่ที่รอตรวจสอบ / ช่าง: เตือนงานที่ถูกมอบหมายและยังไม่ได้เริ่มซ่อม
   const alerts = me.role === "admin"
     ? { n: tickets.filter(t => t.status === "pending").length, text: n => `มีเรื่องใหม่รอตรวจสอบ ${n} เรื่อง`, st: "pending" }
