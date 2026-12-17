@@ -265,7 +265,7 @@ function listView() {
   draw();
   return [banner, staffBanner, h("div", { className: "filters" },
     h("input", { placeholder: "ค้นหา...", value: search, oninput: e => { search = e.target.value; draw(); } }),
-    h("select", { onchange: e => { filterStatus = e.target.value; draw(); } }, options({ open: me.role === "reporter" ? "เรื่องปัจจุบัน" : "งานที่ยังไม่เสร็จ", "": "ทุกสถานะ", ...STATUS }, filterStatus)),
+    h("select", { onchange: e => { filterStatus = e.target.value; render(); } }, options({ open: me.role === "reporter" ? "เรื่องปัจจุบัน" : "งานที่ยังไม่เสร็จ", "": "ทุกสถานะ", ...STATUS }, filterStatus)),
     me.role === "admin" && h("button", { type: "button", onclick: () => exportCsv(visible()) }, "ส่งออก CSV")), box];
 }
 
@@ -331,15 +331,19 @@ function usersView() {
 }
 
 function render() {
-  const tabs = me.role === "admin" ? { list: "รายการแจ้งซ่อม", stats: "ภาพรวม", users: "ผู้ใช้" }
-    : me.role === "technician" ? { list: "งานของฉัน" } : { list: "เรื่องที่ฉันแจ้ง", new: "+ แจ้งของพัง" };
+  // เมนู 2x2: [หน้า, ตัวกรองสถานะ, ชื่อปุ่ม]
+  const tabs = me.role === "admin"
+    ? [["list", "open", "รายการแจ้งซ่อม"], ["list", "done", "ซ่อมเสร็จ"], ["stats", null, "ภาพรวม"], ["users", null, "ผู้ใช้"]]
+    : me.role === "technician"
+      ? [["list", "open", "งานของฉัน"], ["list", "assigned", "รอเริ่มซ่อม"], ["list", "in_progress", "กำลังซ่อม"], ["list", "done", "ซ่อมเสร็จ"]]
+      : [["list", "open", "เรื่องที่ฉันแจ้ง"], ["new", null, "+ แจ้งของพัง"], ["list", "in_progress", "กำลังซ่อม"], ["list", "done", "ซ่อมเสร็จ"]];
   const view = { list: listView, new: formView, stats: statsView, users: usersView }[tab]();
   app.replaceChildren(
     h("header", {}, h("div", {},
       h("span", {}, h("b", {}, "ระบบแจ้งซ่อม"), h("small", {}, `${me.full_name} · ${ROLES[me.role]}`)),
-      h("button", { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, "ออกจากระบบ"))),
+      h("button", { onclick: async () => { try { await sb.auth.signOut({ scope: "local" }); } finally { location.reload(); } } }, "ออกจากระบบ"))),
     h("div", { className: "wrap" },
-      h("nav", {}, Object.entries(tabs).map(([k, t]) => h("button", { className: k === tab ? "on" : "", onclick: () => { tab = k; k === "new" ? render() : refresh(); } }, t))),
+      h("nav", {}, tabs.map(([k, f, t]) => h("button", { type: "button", className: k === tab && (f === null || f === filterStatus) ? "on" : "", onclick: () => { tab = k; if (f !== null) { filterStatus = f; search = ""; } k === "new" ? render() : refresh(); } }, t))),
       view));
 }
 
