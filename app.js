@@ -186,7 +186,7 @@ function exportCsv(rows) {
 }
 
 // เรื่องที่ซ่อมเสร็จ: หลังผู้แจ้งเปิดดูครั้งแรก จะหายจากรายการของผู้แจ้งเมื่อครบ 24 ชม. (ข้อมูลยังอยู่ แอดมินยังเห็น)
-const DAY = 864e5;
+const DAY = 6 * 36e5;
 const expired = t => me.role === "reporter" && t.status === "done" && t.reporter_seen_at && Date.now() - Date.parse(t.reporter_seen_at) > DAY;
 const hoursLeft = t => Math.max(1, Math.ceil((Date.parse(t.reporter_seen_at) + DAY - Date.now()) / 36e5));
 
