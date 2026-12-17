@@ -21,7 +21,7 @@ async function toEmail(id) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
   return "t-" + Array.from(new Uint8Array(buf).slice(0, 16), b => b.toString(16).padStart(2, "0")).join("") + DOMAIN;
 }
-let me, tickets = [], users = [], tab, filterStatus = "", search = "";
+let me, tickets = [], users = [], tab, filterStatus = "open", search = "";
 
 // สร้าง element โดยใส่ข้อความแบบ text เสมอ (กัน XSS)
 function h(tag, props = {}, ...kids) {
@@ -55,7 +55,7 @@ function authView(signup = false) {
   const type = h("select", {}, options({ student: "นักเรียน", teacher: "อาจารย์ / ช่าง" }));
   const userLabel = h("label", {});
   const setRule = () => {
-    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ " : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
+    userLabel.textContent = !signup ? "เลขประจำตัวนักเรียน / ชื่อผู้ใช้ (บัญชีอาจารย์เดิมใช้ชื่อ-นามสกุล)" : type.value === "teacher" ? "ตั้งชื่อผู้ใช้ (อังกฤษ/ตัวเลข 4-20 ตัว ขึ้นต้นด้วยตัวอักษร)" : "เลขประจำตัวนักเรียน (5 หลัก)";
     if (!signup) return;
     if (type.value === "teacher") {
       user.pattern = "[A-Za-z][A-Za-z0-9_]{3,19}";
@@ -185,6 +185,11 @@ function exportCsv(rows) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// เรื่องที่ซ่อมเสร็จ: หลังผู้แจ้งเปิดดูครั้งแรก จะหายจากรายการของผู้แจ้งเมื่อครบ 24 ชม. (ข้อมูลยังอยู่ แอดมินยังเห็น)
+const DAY = 864e5;
+const expired = t => me.role === "reporter" && t.status === "done" && t.reporter_seen_at && Date.now() - Date.parse(t.reporter_seen_at) > DAY;
+const hoursLeft = t => Math.max(1, Math.ceil((Date.parse(t.reporter_seen_at) + DAY - Date.now()) / 36e5));
+
 function ticketCard(t) {
   const acts = [];
   const open = ["pending", "assigned", "in_progress"].includes(t.status);
@@ -220,15 +225,29 @@ function ticketCard(t) {
     t.detail && h("p", {}, t.detail),
     me.role === "admin" && h("p", { className: "meta" }, `ผู้แจ้ง: ${who(t.reporter_id) || "-"}` + (t.technician_id ? ` · ช่าง: ${who(t.technician_id) || "-"}` : "")),
     t.note && h("p", { className: "note" }, t.note),
+    me.role === "reporter" && t.status === "done" && t.reporter_seen_at && h("p", { className: "meta" }, `เรื่องนี้จะหายจากรายการใน ${hoursLeft(t)} ชั่วโมง`),
     h("div", { className: "thumbs" }, thumb(t.photo_path, "รูปก่อนซ่อม"), t.after_photo_path && thumb(t.after_photo_path, "รูปหลังซ่อม")),
     acts.length > 0 && h("div", { className: "actions" }, acts));
 }
 
 function listView() {
   const box = h("div");
+  // แจ้งเตือนผู้แจ้งว่ามีเรื่องซ่อมเสร็จใหม่ แล้วบันทึกว่า "เปิดดูแล้ว" เพื่อเริ่มนับ 24 ชม.
+  const fresh = me.role === "reporter" ? tickets.filter(t => t.status === "done" && !t.reporter_seen_at) : [];
+  if (fresh.length) sb.rpc("mark_done_seen", { p_ids: fresh.map(t => t.id) }).then(({ error }) => {
+    if (error) return console.warn("mark_done_seen:", error.message);
+    const now = new Date().toISOString();
+    fresh.forEach(t => t.reporter_seen_at = now);
+    draw();
+  });
+  const banner = fresh.length ? h("div", { className: "notice" },
+    h("b", {}, `ซ่อมเสร็จแล้ว ${fresh.length} เรื่อง`),
+    h("div", {}, fresh.map(t => `#${t.id} ${t.title}`).join(" · ")),
+    h("div", { className: "meta" }, "เรื่องที่ซ่อมเสร็จจะหายจากรายการภายใน 24 ชั่วโมงหลังคุณเปิดดู")) : null;
   const visible = () => {
     const q = search.toLowerCase();
-    return tickets.filter(t => (!filterStatus || t.status === filterStatus) &&
+    const isOpen = t => ["pending", "assigned", "in_progress"].includes(t.status) || (me.role === "reporter" && t.status === "done");
+    return tickets.filter(t => !expired(t) && (!filterStatus || (filterStatus === "open" ? isOpen(t) : t.status === filterStatus)) &&
       `#${t.id} ${t.title} ${t.detail} ${t.building} ${t.room}`.toLowerCase().includes(q));
   };
   const draw = () => {
@@ -236,9 +255,9 @@ function listView() {
     box.replaceChildren(...(rows.length ? rows.map(ticketCard) : [h("p", { className: "empty" }, "ไม่มีรายการ")]));
   };
   draw();
-  return [h("div", { className: "filters" },
+  return [banner, h("div", { className: "filters" },
     h("input", { placeholder: "ค้นหา...", value: search, oninput: e => { search = e.target.value; draw(); } }),
-    h("select", { onchange: e => { filterStatus = e.target.value; draw(); } }, options({ "": "ทุกสถานะ", ...STATUS }, filterStatus)),
+    h("select", { onchange: e => { filterStatus = e.target.value; draw(); } }, options({ open: me.role === "reporter" ? "เรื่องปัจจุบัน" : "งานที่ยังไม่เสร็จ", "": "ทุกสถานะ", ...STATUS }, filterStatus)),
     me.role === "admin" && h("button", { type: "button", onclick: () => exportCsv(visible()) }, "ส่งออก CSV")), box];
 }
 
